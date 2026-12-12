@@ -14,7 +14,7 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--txt);font-family:'Nunito',system-ui,sans-serif}
   body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-  .wrap{width:100%;max-width:760px;margin:0 auto;padding:18px 14px 120px}
+  .wrap{width:100%;max-width:760px;margin:0 auto;padding:18px 14px 24px}
   header{text-align:center;padding:10px 4px 18px}
   header .brand{font-weight:900;font-size:15px;letter-spacing:.5px;color:var(--teal);text-transform:uppercase}
   header h1{margin:6px 0 4px;font-size:clamp(28px,8vw,42px);font-weight:900;line-height:1.05}
@@ -85,7 +85,7 @@
   .spin{width:22px;height:22px;border:3px solid rgba(249,115,22,.3);border-top-color:var(--orange);border-radius:50%;animation:sp 0.8s linear infinite}
   @keyframes sp{to{transform:rotate(360deg)}}
 
-  .submitbar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+  .submitbar{padding:6px 0 calc(28px + env(safe-area-inset-bottom))}
   .submit{
     display:block;width:100%;max-width:732px;margin:0 auto;font-family:inherit;font-size:22px;font-weight:900;
     padding:20px;border:none;border-radius:16px;background:var(--orange);color:#111;cursor:pointer;
@@ -168,6 +168,7 @@
     <h2>Fotos</h2>
     <div class="photos" id="photos"></div>
   </div>
+  <div class="submitbar" id="submitBar"><button class="submit" id="submitBtn" type="button">Enviar informe</button></div>
 </div>
 
 <div class="wrap done-screen" id="doneScreen">
@@ -177,7 +178,6 @@
   <button type="button" onclick="location.reload()">Nuevo informe</button>
 </div>
 
-<div class="submitbar" id="submitBar"><button class="submit" id="submitBtn" type="button">Enviar informe</button></div>
 <div class="toast" id="toast"></div>
 
 <div class="kp-back" id="kpBack"></div>
