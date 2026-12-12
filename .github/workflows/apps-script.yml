@@ -1,0 +1,49 @@
+name: Subir Code.gs a Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths: ['Code.gs', 'apps-script.json', '.github/workflows/apps-script.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar configuración
+        id: cfg
+        run: |
+          if [ ! -f apps-script.json ]; then echo "Falta apps-script.json (scriptId / deploymentId). Se omite."; echo "skip=1" >> $GITHUB_OUTPUT; exit 0; fi
+          if [ -z "${{ secrets.CLASPRC_JSON }}" ]; then echo "Falta el secreto CLASPRC_JSON. Se omite."; echo "skip=1" >> $GITHUB_OUTPUT; exit 0; fi
+          echo "scriptId=$(jq -r .scriptId apps-script.json)" >> $GITHUB_OUTPUT
+          echo "deploymentId=$(jq -r '.deploymentId // empty' apps-script.json)" >> $GITHUB_OUTPUT
+
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.skip != '1'
+        with: { node-version: '20' }
+
+      - name: Instalar clasp y credenciales
+        if: steps.cfg.outputs.skip != '1'
+        env: { CLASPRC: "${{ secrets.CLASPRC_JSON }}" }
+        run: |
+          npm install -g @google/clasp
+          printf '%s' "$CLASPRC" > ~/.clasprc.json
+
+      - name: Subir código
+        if: steps.cfg.outputs.skip != '1'
+        run: |
+          mkdir build && cd build
+          echo '{"scriptId":"${{ steps.cfg.outputs.scriptId }}","rootDir":"."}' > .clasp.json
+          clasp pull                 # trae el manifiesto actual (appsscript.json)
+          cp ../Code.gs ./Code.gs
+          clasp push --force
+
+      - name: Actualizar implementación (misma URL)
+        if: steps.cfg.outputs.skip != '1' && steps.cfg.outputs.deploymentId != ''
+        working-directory: build
+        run: |
+          MSG="GitHub ${GITHUB_SHA::7}"
+          clasp update-deployment "${{ steps.cfg.outputs.deploymentId }}" --description "$MSG" \
+            || clasp deploy --deploymentId "${{ steps.cfg.outputs.deploymentId }}" --description "$MSG"
