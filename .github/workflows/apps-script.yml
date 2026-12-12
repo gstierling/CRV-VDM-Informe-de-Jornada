@@ -36,14 +36,19 @@ jobs:
         run: |
           mkdir build && cd build
           echo '{"scriptId":"${{ steps.cfg.outputs.scriptId }}","rootDir":"."}' > .clasp.json
-          clasp pull                 # trae el manifiesto actual (appsscript.json)
-          cp ../Code.gs ./Code.gs
-          clasp push --force
+          run() { "$@" > out.txt 2>&1 || { cat out.txt; echo "::error::$* -> $(tail -c 600 out.txt | tr '\n' ' ')"; exit 1; }; cat out.txt; }
+          run clasp pull             # trae el manifiesto actual (appsscript.json)
+          ls -la
+          rm -f ./*.js ./*.gs        # evita duplicados Code.js / Code.gs
+          cp ../Code.gs ./Code.js
+          run clasp push --force
 
       - name: Actualizar implementación (misma URL)
         if: steps.cfg.outputs.skip != '1' && steps.cfg.outputs.deploymentId != ''
         working-directory: build
         run: |
           MSG="GitHub ${GITHUB_SHA::7}"
-          clasp update-deployment "${{ steps.cfg.outputs.deploymentId }}" --description "$MSG" \
-            || clasp deploy --deploymentId "${{ steps.cfg.outputs.deploymentId }}" --description "$MSG"
+          clasp update-deployment "${{ steps.cfg.outputs.deploymentId }}" --description "$MSG" > out.txt 2>&1 \
+            || clasp deploy --deploymentId "${{ steps.cfg.outputs.deploymentId }}" --description "$MSG" >> out.txt 2>&1 \
+            || { echo "::error::deploy -> $(tail -c 600 out.txt | tr '\n' ' ')"; exit 1; }
+          cat out.txt
