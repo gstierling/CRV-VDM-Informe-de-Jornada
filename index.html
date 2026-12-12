@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f8">
+<title>Informe de Jornada · CicloRecreoVía Viña del Mar</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f5f8; --panel:#ffffff; --panel2:#f3f6f9; --line:#d4dbe4;
+    --txt:#1a2230; --muted:#667085; --orange:#f97316; --teal:#00b894; --red:#dc2626;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:'Nunito',system-ui,sans-serif}
+  body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .wrap{width:100%;max-width:760px;margin:0 auto;padding:18px 14px 120px}
+  header{text-align:center;padding:10px 4px 18px}
+  header .brand{font-weight:900;font-size:15px;letter-spacing:.5px;color:var(--teal);text-transform:uppercase}
+  header h1{margin:6px 0 4px;font-size:clamp(28px,8vw,42px);font-weight:900;line-height:1.05}
+  header h1 span{color:var(--orange)}
+  header p{margin:0;color:var(--muted);font-size:17px;font-weight:700}
+
+  .card{background:var(--panel);border:1px solid var(--line);box-shadow:0 2px 10px rgba(16,24,40,.06);border-radius:20px;padding:18px 16px;margin-bottom:14px}
+  .card h2{margin:0 0 14px;font-size:15px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--orange)}
+  label.q{display:block;font-size:19px;font-weight:800;margin:0 0 10px;line-height:1.25}
+  label.q .req{color:var(--orange)}
+  .field{margin-bottom:20px}
+  .field:last-child{margin-bottom:4px}
+
+  input.inp,textarea.inp{
+    width:100%;background:var(--panel2);border:2px solid var(--line);border-radius:14px;
+    color:var(--txt);font-family:inherit;font-size:20px;font-weight:700;padding:16px;outline:none;
+    transition:border-color .15s;
+  }
+  input.inp:focus,textarea.inp:focus{border-color:var(--teal)}
+  textarea.inp{min-height:110px;resize:vertical;font-size:18px}
+  /* Calendario propio (español, semana parte el lunes) */
+  .cal-sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:2px solid var(--orange);border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));z-index:51;transform:translateY(105%);transition:transform .22s}
+  .cal-sheet.show{transform:translateY(0)}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .cal-head .mt{font-size:22px;font-weight:900;text-transform:capitalize}
+  .cal-head button{font-family:inherit;font-size:26px;font-weight:900;width:54px;height:54px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal-grid .dw{text-align:center;font-size:15px;font-weight:900;color:var(--muted);padding:6px 0}
+  .cal-grid .dw.we{color:var(--orange)}
+  .cal-grid button{font-family:inherit;font-size:20px;font-weight:800;aspect-ratio:1;border-radius:12px;border:1px solid transparent;background:var(--panel2);color:var(--txt);cursor:pointer}
+  .cal-grid button.today{border-color:var(--teal)}
+  .cal-grid button.sel{background:var(--orange);color:#111;border-color:var(--orange)}
+  .cal-grid .empty{visibility:hidden}
+  .cal-today{margin-top:12px;width:100%;font-family:inherit;font-size:20px;font-weight:900;padding:15px;border-radius:14px;border:none;background:var(--teal);color:#111;cursor:pointer}
+  .time-btn{width:100%;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+  .time-btn .ph{color:var(--muted)}
+  .time-btn .ic{font-size:24px}
+
+  .yn{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .yn button{
+    font-family:inherit;font-size:22px;font-weight:900;padding:18px 0;border-radius:14px;cursor:pointer;
+    background:var(--panel2);color:var(--txt);border:2px solid var(--line);transition:all .15s;
+  }
+  .yn button.on[data-v="Sí"]{background:var(--orange);border-color:var(--orange);color:#111}
+  .yn button.on[data-v="No"]{background:var(--teal);border-color:var(--teal);color:#111}
+  .detail{margin-top:12px;display:none}
+  .detail.show{display:block}
+
+  .photos{display:grid;grid-template-columns:1fr;gap:12px}
+  @media (min-width:560px){.photos{grid-template-columns:1fr 1fr}}
+  .pbtn{
+    position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:84px;
+    font-family:inherit;font-size:18px;font-weight:800;text-align:left;line-height:1.2;
+    padding:14px 16px;border-radius:16px;cursor:pointer;color:var(--txt);
+    background:var(--panel2);border:2px dashed var(--orange);transition:all .15s;overflow:hidden;
+  }
+  .pbtn .ico{flex:0 0 52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(249,115,22,.15);background-size:cover;background-position:center}
+  .pbtn .st{display:block;font-size:14px;font-weight:700;color:var(--muted);margin-top:4px}
+  .pbtn:active:not(:disabled){transform:scale(.98)}
+  .pbtn.loading{border-style:solid;border-color:var(--muted);cursor:wait}
+  .pbtn.loading .st{color:var(--orange)}
+  .pbtn.done{border:2px solid var(--teal);background:rgba(0,212,170,.08);cursor:not-allowed}
+  .pbtn.done .st{color:var(--teal)}
+  .pbtn.err{border-color:var(--red)}
+  .pbtn.err .st{color:var(--red)}
+  .pbtn:disabled{opacity:1}
+  .pbtn.done .ico{font-size:0}
+  .spin{width:22px;height:22px;border:3px solid rgba(249,115,22,.3);border-top-color:var(--orange);border-radius:50%;animation:sp 0.8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .submitbar{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+  .submit{
+    display:block;width:100%;max-width:732px;margin:0 auto;font-family:inherit;font-size:22px;font-weight:900;
+    padding:20px;border:none;border-radius:16px;background:var(--orange);color:#111;cursor:pointer;
+    box-shadow:0 8px 24px rgba(249,115,22,.35);
+  }
+  .submit:disabled{background:#cbd2db;color:#7b8594;box-shadow:none;cursor:not-allowed}
+
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-140%);background:var(--red);color:#fff;font-weight:800;font-size:17px;padding:14px 20px;border-radius:14px;z-index:60;transition:transform .25s;max-width:92vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+
+  /* Teclado propio */
+  .kp-back{position:fixed;inset:0;background:rgba(16,24,40,.45);display:none;z-index:50}
+  .kp-back.show{display:block}
+  .kp{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:2px solid var(--orange);border-radius:22px 22px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));z-index:51;transform:translateY(105%);transition:transform .22s}
+  .kp.show{transform:translateY(0)}
+  .kp-inner{max-width:520px;margin:0 auto}
+  .kp-title{text-align:center;font-weight:800;color:var(--muted);font-size:16px}
+  .kp-disp{text-align:center;font-size:58px;font-weight:900;letter-spacing:4px;margin:4px 0 12px;font-variant-numeric:tabular-nums}
+  .kp-disp .dim{color:#c5ccd6}
+  .kp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .kp-grid button{font-family:inherit;font-size:30px;font-weight:900;padding:16px 0;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);cursor:pointer}
+  .kp-grid button:active{background:#e3e8ef}
+  .kp-grid .k-del{color:var(--orange)}
+  .kp-grid .k-now{font-size:18px;color:var(--teal)}
+  .kp-ok{margin-top:12px;width:100%;font-family:inherit;font-size:22px;font-weight:900;padding:16px;border-radius:14px;border:none;background:var(--teal);color:#111;cursor:pointer}
+
+  /* Pantalla final */
+  .done-screen{display:none;text-align:center;padding:40px 10px}
+  .done-screen.show{display:block}
+  .done-screen .big{font-size:84px}
+  .done-screen h2{font-size:30px;font-weight:900;margin:10px 0}
+  .done-screen p{color:var(--muted);font-size:18px;font-weight:700}
+  .done-screen button{margin-top:22px;font-family:inherit;font-size:20px;font-weight:900;padding:18px 28px;border-radius:14px;border:none;background:var(--orange);color:#111;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap" id="formWrap">
+  <header>
+    <div class="brand">CicloRecreoVía · Viña del Mar</div>
+    <h1>Informe de <span>Jornada</span></h1>
+    <p>Completa el reporte del domingo</p>
+  </header>
+
+  <div class="card">
+    <h2>Datos generales</h2>
+    <div class="field">
+      <label class="q" for="fecha">Fecha <span class="req">*</span></label>
+      <input type="hidden" id="fecha">
+      <button type="button" class="inp time-btn" id="fechaBtn"><span id="fechaTxt"></span><span class="ic">📅</span></button>
+    </div>
+    <div class="field">
+      <label class="q" for="nombre">Nombre <span class="req">*</span></label>
+      <input class="inp" type="text" id="nombre" placeholder="Tu nombre y apellido" autocomplete="name">
+    </div>
+    <div class="field">
+      <label class="q">¿A qué hora se abrió el circuito a los autos al finalizar la jornada? <span class="req">*</span></label>
+      <button type="button" class="inp time-btn" id="horaBtn"><span id="horaTxt" class="ph">Toca para ingresar (HH:MM)</span><span class="ic">🕘</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Operación</h2>
+    <div class="field">
+      <label class="q">¿Hubo, por parte de la autoridad, control de autos mal estacionados? <span class="req">*</span></label>
+      <div class="yn" data-key="controlAutos"><button type="button" data-v="Sí">Sí</button><button type="button" data-v="No">No</button></div>
+    </div>
+    <div class="field">
+      <label class="q">¿Hubo alguna incidencia importante? <span class="req">*</span></label>
+      <div class="yn" data-key="incidencia" data-detail="incidenciaDet"><button type="button" data-v="Sí">Sí</button><button type="button" data-v="No">No</button></div>
+      <div class="detail" id="incidenciaDet"><textarea class="inp" id="incidenciaTxt" placeholder="Describe la incidencia"></textarea></div>
+    </div>
+    <div class="field">
+      <label class="q">¿Los residentes o clientes de San Martín tuvieron algún problema para circular por San Martín? <span class="req">*</span></label>
+      <div class="yn" data-key="problemaSanMartin" data-detail="sanMartinDet"><button type="button" data-v="Sí">Sí</button><button type="button" data-v="No">No</button></div>
+      <div class="detail" id="sanMartinDet"><textarea class="inp" id="sanMartinTxt" placeholder="Describe el problema"></textarea></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Fotos</h2>
+    <div class="photos" id="photos"></div>
+  </div>
+</div>
+
+<div class="wrap done-screen" id="doneScreen">
+  <div class="big">✅</div>
+  <h2>¡Informe enviado!</h2>
+  <p>Gracias. El informe de jornada quedó registrado.</p>
+  <button type="button" onclick="location.reload()">Nuevo informe</button>
+</div>
+
+<div class="submitbar" id="submitBar"><button class="submit" id="submitBtn" type="button">Enviar informe</button></div>
+<div class="toast" id="toast"></div>
+
+<div class="kp-back" id="kpBack"></div>
+<div class="cal-sheet" id="cal">
+  <div class="kp-inner">
+    <div class="cal-head"><button type="button" id="calPrev">‹</button><div class="mt" id="calMt"></div><button type="button" id="calNext">›</button></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <button type="button" class="cal-today" id="calToday">Hoy</button>
+  </div>
+</div>
+<div class="kp" id="kp">
+  <div class="kp-inner">
+    <div class="kp-title">Hora de apertura del circuito a los autos al finalizar la jornada</div>
+    <div class="kp-disp" id="kpDisp"></div>
+    <div class="kp-grid">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="now" class="k-now">AHORA</button><button data-k="0">0</button><button data-k="del" class="k-del">⌫</button>
+    </div>
+    <button class="kp-ok" id="kpOk" type="button">Listo</button>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept="image/*" style="display:none">
+
+<script>
+const API_URL = 'PEGAR_AQUI_URL_WEB_APP';
+
+const PHOTOS = [
+  {key:'fotoGeneral',  label:'Foto general con harta gente'},
+  {key:'fotoValla1',   label:'Foto valla o barrera 1'},
+  {key:'fotoValla2',   label:'Foto valla o barrera 2'},
+  {key:'fotoDesvio1',  label:'Foto desvío Jorge Montt con 15 Norte 1'},
+  {key:'fotoDesvio2',  label:'Foto desvío Jorge Montt con 15 Norte 2'},
+  {key:'fotoAutos',    label:'Foto autos mal estacionados'}
+];
+
+const state = { hora:'', answers:{}, photos:{}, uploading:0 };
+const reportId = 'VDM-' + Date.now().toString(36).toUpperCase();
+const $ = id => document.getElementById(id);
+
+// Calendario propio: español, semana parte el lunes
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let calView=new Date(); calView.setDate(1);
+function setFecha(d){
+  $('fecha').value=iso(d);
+  $('fechaTxt').textContent=DIAS[d.getDay()].replace(/^./,c=>c.toUpperCase())+' '+d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear();
+}
+function renderCal(){
+  const y=calView.getFullYear(), m=calView.getMonth();
+  $('calMt').textContent=MESES[m]+' '+y;
+  const g=$('calGrid'); g.innerHTML='';
+  ['L','M','M','J','V','S','D'].forEach((t,i)=>{const e=document.createElement('div');e.className='dw'+(i>4?' we':'');e.textContent=t;g.appendChild(e);});
+  const offset=(new Date(y,m,1).getDay()+6)%7; // lunes = 0
+  for(let i=0;i<offset;i++){const e=document.createElement('div');e.className='empty';g.appendChild(e);}
+  const n=new Date(y,m+1,0).getDate(), hoy=iso(new Date()), sel=$('fecha').value;
+  for(let d=1;d<=n;d++){
+    const b=document.createElement('button'); b.type='button'; b.textContent=d;
+    const v=iso(new Date(y,m,d));
+    if(v===hoy) b.classList.add('today'); if(v===sel) b.classList.add('sel');
+    b.addEventListener('click',()=>{ setFecha(new Date(y,m,d)); closeCal(); });
+    g.appendChild(b);
+  }
+}
+function openCal(){ const s=$('fecha').value.split('-'); calView=new Date(+s[0],+s[1]-1,1); renderCal(); $('cal').classList.add('show'); $('kpBack').classList.add('show'); }
+function closeCal(){ $('cal').classList.remove('show'); $('kpBack').classList.remove('show'); }
+$('fechaBtn').addEventListener('click',openCal);
+$('calPrev').addEventListener('click',()=>{ calView.setMonth(calView.getMonth()-1); renderCal(); });
+$('calNext').addEventListener('click',()=>{ calView.setMonth(calView.getMonth()+1); renderCal(); });
+$('calToday').addEventListener('click',()=>{ setFecha(new Date()); closeCal(); });
+setFecha(new Date());
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3200); }
+
+// Botones Sí / No
+document.querySelectorAll('.yn').forEach(g=>{
+  g.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    state.answers[g.dataset.key]=b.dataset.v;
+    if(g.dataset.detail) $(g.dataset.detail).classList.toggle('show', b.dataset.v==='Sí');
+  }));
+});
+
+// Teclado propio para la hora
+let kpDigits='';
+function renderKp(){
+  const d=(kpDigits+'____').slice(0,4);
+  const f=c=>c==='_'?'<span class="dim">0</span>':c;
+  $('kpDisp').innerHTML=f(d[0])+f(d[1])+':'+f(d[2])+f(d[3]);
+}
+function openKp(){ kpDigits=state.hora.replace(':',''); renderKp(); $('kp').classList.add('show'); $('kpBack').classList.add('show'); }
+function closeKp(){ $('kp').classList.remove('show'); $('kpBack').classList.remove('show'); }
+$('horaBtn').addEventListener('click',openKp);
+$('kpBack').addEventListener('click',()=>{ closeKp(); closeCal(); });
+document.querySelectorAll('.kp-grid button').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.k;
+  if(k==='del'){ kpDigits=kpDigits.slice(0,-1); }
+  else if(k==='now'){ const n=new Date(); kpDigits=String(n.getHours()).padStart(2,'0')+String(n.getMinutes()).padStart(2,'0'); }
+  else if(kpDigits.length<4){
+    const next=kpDigits+k;
+    if(next.length===1 && +k>2){ kpDigits='0'+k; }          // ej. "9" -> 09
+    else if(next.length===2 && +next>23){ return; }
+    else if(next.length===3 && +k>5){ return; }
+    else kpDigits=next;
+  }
+  renderKp();
+}));
+$('kpOk').addEventListener('click',()=>{
+  if(kpDigits.length!==4){ toast('Ingresa la hora completa (HH:MM)'); return; }
+  state.hora=kpDigits.slice(0,2)+':'+kpDigits.slice(2);
+  $('horaTxt').textContent=state.hora+' hrs'; $('horaTxt').classList.remove('ph');
+  closeKp();
+});
+
+// Botones de fotos
+const fileIn=$('fileIn'); let currentPhoto=null;
+PHOTOS.forEach(p=>{
+  const b=document.createElement('button');
+  b.type='button'; b.className='pbtn'; b.id='btn_'+p.key;
+  b.innerHTML='<span class="ico">📷</span><span><span class="lb">'+p.label+'</span><span class="st">Toca para subir la foto</span></span>';
+  b.addEventListener('click',()=>{ if(b.disabled) return; currentPhoto=p; fileIn.value=''; fileIn.click(); });
+  $('photos').appendChild(b);
+});
+fileIn.addEventListener('change',async()=>{
+  const f=fileIn.files[0]; const p=currentPhoto; if(!f||!p) return;
+  const b=$('btn_'+p.key), ico=b.querySelector('.ico'), st=b.querySelector('.st');
+  b.disabled=true; b.className='pbtn loading'; ico.innerHTML='<div class="spin"></div>'; st.textContent='Subiendo foto…';
+  state.uploading++; updateSubmit();
+  try{
+    const dataUrl=await compress(f,1600,0.82);
+    const res=await post({action:'foto', reportId, key:p.key, label:p.label, fecha:$('fecha').value, image:dataUrl.split(',')[1]});
+    if(!res.ok) throw new Error(res.error||'Error');
+    state.photos[p.key]=res.url;
+    b.className='pbtn done'; ico.innerHTML=''; ico.style.backgroundImage='url('+dataUrl+')';
+    st.textContent='✓ Foto subida';
+  }catch(e){
+    b.disabled=false; b.className='pbtn err'; ico.innerHTML='📷'; st.textContent='No se pudo subir. Toca para reintentar';
+  }finally{ state.uploading--; updateSubmit(); }
+});
+
+function compress(file,max,q){
+  return new Promise((ok,ko)=>{
+    const img=new Image(); const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      let w=img.naturalWidth,h=img.naturalHeight; const s=Math.min(1,max/Math.max(w,h));
+      w=Math.round(w*s); h=Math.round(h*s);
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h); URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg',q));
+    };
+    img.onerror=()=>ko(new Error('Imagen no válida')); img.src=url;
+  });
+}
+
+async function post(obj){
+  const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(obj)});
+  return r.json();
+}
+
+function updateSubmit(){
+  const s=$('submitBtn');
+  if(state.uploading>0){ s.disabled=true; s.textContent='Esperando fotos…'; }
+  else { s.disabled=false; s.textContent='Enviar informe'; }
+}
+
+$('submitBtn').addEventListener('click',async()=>{
+  const nombre=$('nombre').value.trim(), fecha=$('fecha').value;
+  if(!fecha) return toast('Falta la fecha');
+  if(!nombre) return toast('Falta el nombre');
+  if(!state.hora) return toast('Falta la hora de apertura del circuito a los autos al finalizar la jornada');
+  for(const k of ['controlAutos','incidencia','problemaSanMartin']) if(!state.answers[k]) return toast('Responde todas las preguntas Sí / No');
+  if(state.answers.incidencia==='Sí' && !$('incidenciaTxt').value.trim()) return toast('Describe la incidencia');
+  if(state.answers.problemaSanMartin==='Sí' && !$('sanMartinTxt').value.trim()) return toast('Describe el problema en San Martín');
+
+  const s=$('submitBtn'); s.disabled=true; s.textContent='Enviando…';
+  try{
+    const res=await post({
+      action:'informe', reportId, fecha, nombre, horaApertura:state.hora,
+      controlAutos:state.answers.controlAutos,
+      incidencia:state.answers.incidencia, incidenciaDetalle:state.answers.incidencia==='Sí'?$('incidenciaTxt').value.trim():'',
+      problemaSanMartin:state.answers.problemaSanMartin, problemaSanMartinDetalle:state.answers.problemaSanMartin==='Sí'?$('sanMartinTxt').value.trim():'',
+      fotos:state.photos
+    });
+    if(!res.ok) throw new Error(res.error);
+    $('formWrap').style.display='none'; $('submitBar').style.display='none';
+    $('doneScreen').classList.add('show'); window.scrollTo(0,0);
+  }catch(e){
+    toast('No se pudo enviar. Revisa la conexión e intenta de nuevo'); updateSubmit();
+  }
+});
+</script>
+</body>
+</html>
