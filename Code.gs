@@ -39,7 +39,9 @@ function guardarFoto(d) {
   const name = (d.fecha || '') + ' · ' + d.label + ' · ' + d.reportId + '.jpg';
   const blob = Utilities.newBlob(Utilities.base64Decode(d.image), 'image/jpeg', name);
   const file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  // Algunas cuentas de Workspace no permiten compartir con "cualquier persona": se intenta y, si no, se deja como está.
+  try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); }
+  catch (e1) { try { file.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW); } catch (e2) {} }
   return { ok: true, url: file.getUrl() };
 }
 

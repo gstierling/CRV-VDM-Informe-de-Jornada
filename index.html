@@ -318,7 +318,9 @@ fileIn.addEventListener('change',async()=>{
     b.className='pbtn done'; ico.innerHTML=''; ico.style.backgroundImage='url('+dataUrl+')';
     st.textContent='✓ Foto subida';
   }catch(e){
-    b.disabled=false; b.className='pbtn err'; ico.innerHTML='📷'; st.textContent='No se pudo subir. Toca para reintentar';
+    console.error('Foto', e);
+    b.disabled=false; b.className='pbtn err'; ico.innerHTML='📷';
+    st.textContent='No se pudo subir ('+String(e&&e.message||e).slice(0,70)+'). Toca para reintentar';
   }finally{ state.uploading--; updateSubmit(); }
 });
 
@@ -338,7 +340,8 @@ function compress(file,max,q){
 
 async function post(obj){
   const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(obj)});
-  return r.json();
+  const t=await r.text();
+  try{ return JSON.parse(t); }catch(_){ throw new Error('respuesta no válida del servidor'); }
 }
 
 function updateSubmit(){
