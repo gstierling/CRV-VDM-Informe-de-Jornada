@@ -1,0 +1,27 @@
+name: Registrar en CRV Panel
+
+on:
+  push:
+    branches: [main]
+    paths: ['panel.json', '.github/workflows/panel.yml']
+  workflow_dispatch:
+
+jobs:
+  registrar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Agregar enlace al Panel si no existe
+        env:
+          PANEL_API: https://script.google.com/macros/s/AKfycbyYLwXx8PscxdGucVddUz4XPyqfOopdft2FpIfVokOyjwBQ8k4kuv3PP-ZOZYRh6g13jg/exec
+          PANEL_CSV: https://docs.google.com/spreadsheets/d/161Qa2RyqmHrlpdvmgpKxKWZBoAhh6Eh6rkkfXLJFStg/gviz/tq?tqx=out:csv
+        run: |
+          URL=$(jq -r .url panel.json)
+          if curl -sL "$PANEL_CSV" | grep -qF "$URL"; then
+            echo "El enlace ya está en el Panel: $URL"; exit 0
+          fi
+          ID="i$(head -c 32 /dev/urandom | tr -dc 'a-z0-9' | head -c 7)"
+          BODY=$(jq -c --arg id "$ID" '{action:"add", id:$id, category:.category, text:.text, url:.url}' panel.json)
+          curl -sL -H 'Content-Type: text/plain;charset=utf-8' --data "$BODY" "$PANEL_API" > /dev/null
+          sleep 5
+          if curl -sL "$PANEL_CSV" | grep -qF "$URL"; then echo "Agregado al Panel: $URL"; else echo "No se pudo confirmar el registro"; exit 1; fi
